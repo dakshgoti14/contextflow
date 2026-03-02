@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: contextflow
+      POSTGRES_PASSWORD: contextflow
+      POSTGRES_DB: contextflow
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U contextflow -d contextflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  minio:
+    image: minio/minio:RELEASE.2025-01-20T14-49-07Z
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  # Optional convenience containers (uncomment if you want everything in docker):
+  # api:
+  #   build: ../backend
+  #   environment:
+  #     CONTEXTFLOW_ENV: local
+  #     CONTEXTFLOW_DATABASE_URL: postgresql+asyncpg://contextflow:contextflow@postgres:5432/contextflow
+  #     CONTEXTFLOW_REDIS_URL: redis://redis:6379/0
+  #     CONTEXTFLOW_CORS_ORIGINS: http://localhost:5173
+  #   ports:
+  #     - "8000:8000"
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_started
+  #
+  # worker:
+  #   build: ../backend
+  #   command: celery -A app.queue.celery_app.celery_app worker -l INFO
+  #   environment:
+  #     CONTEXTFLOW_ENV: local
+  #     CONTEXTFLOW_DATABASE_URL: postgresql+asyncpg://contextflow:contextflow@postgres:5432/contextflow
+  #     CONTEXTFLOW_REDIS_URL: redis://redis:6379/0
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_started
+
